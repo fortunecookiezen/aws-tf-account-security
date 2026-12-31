@@ -6,6 +6,18 @@ Most controls are regional. To cover multiple regions, instantiate the module on
 
 CloudTrail, AWS Config, and Security Hub are intentionally out of scope; they are usually managed centrally by AWS Organizations.
 
+## Changes in v4.2
+
+- `manage_ec2_image_block_public_access` (default `true`): set to `false` to leave the AMI block public access setting unmanaged.
+
+If an AWS Organizations declarative policy controls EC2 settings, the account can't change them and the apply fails with `DeclarativePolicyViolation` or `OperationNotPermitted`. Turn off the ones your policy covers:
+
+```hcl
+ebs_snapshot_block_public_access     = false
+manage_ec2_image_block_public_access = false
+require_imdsv2                       = false
+```
+
 ## Changes in v4.1
 
 New controls, enabled by default in each region the module is deployed to. Each can be disabled:
@@ -97,7 +109,7 @@ module "security-baseline-us-west-2" {
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.68.0 |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.0 |
 
 ## Modules
 
@@ -122,6 +134,7 @@ No modules.
 | <a name="input_guardduty_findings_retention_days"></a> [guardduty\_findings\_retention\_days](#input\_guardduty\_findings\_retention\_days) | days to retain guardduty findings (current and noncurrent versions) in the findings bucket. defaults to null, which retains findings indefinitely | `number` | `null` | no |
 | <a name="input_imds_hop_limit"></a> [imds\_hop\_limit](#input\_imds\_hop\_limit) | imds put response hop limit default. 2 allows containers on ec2 to reach imdsv2 | `number` | `2` | no |
 | <a name="input_kms_alias_name"></a> [kms\_alias\_name](#input\_kms\_alias\_name) | alias for the security kms key. kms aliases are regional, so this only needs changing if the module is deployed more than once in the same region | `string` | `"alias/security-key"` | no |
+| <a name="input_manage_ec2_image_block_public_access"></a> [manage\_ec2\_image\_block\_public\_access](#input\_manage\_ec2\_image\_block\_public\_access) | manage the ec2 image block public access setting. set to false when an aws organizations declarative policy controls it, since the account can't change it | `bool` | `true` | no |
 | <a name="input_manage_global_resources"></a> [manage\_global\_resources](#input\_manage\_global\_resources) | manage account-global resources (iam password policy, account-level s3 public access block). set to false on all but one instance when deploying this module to multiple regions | `bool` | `true` | no |
 | <a name="input_max_password_age"></a> [max\_password\_age](#input\_max\_password\_age) | maximum password age in days. set to 0 for passwords that never expire, as recommended by NIST SP 800-63B | `number` | `90` | no |
 | <a name="input_minimum_password_length"></a> [minimum\_password\_length](#input\_minimum\_password\_length) | minimum allowed length of password | `number` | `14` | no |
