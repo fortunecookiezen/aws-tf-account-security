@@ -41,6 +41,11 @@ variable "ebs_snapshot_block_public_access_state" {
     error_message = "ebs_snapshot_block_public_access_state must be block-all-sharing or block-new-sharing."
   }
 }
+variable "manage_ec2_image_block_public_access" {
+  type        = bool
+  default     = true
+  description = "manage the ec2 image block public access setting. set to false when an aws organizations declarative policy controls it, since the account can't change it"
+}
 variable "aws_ec2_image_block_public_access" {
   type        = bool
   default     = true

@@ -53,7 +53,12 @@ resource "aws_ebs_snapshot_block_public_access" "this" {
   state = var.ebs_snapshot_block_public_access_state
 }
 # Prevent making AMIs publicly accessible in the region and account for which the provider is configured
+moved {
+  from = aws_ec2_image_block_public_access.this
+  to   = aws_ec2_image_block_public_access.this[0]
+}
 resource "aws_ec2_image_block_public_access" "this" {
+  count = var.manage_ec2_image_block_public_access ? 1 : 0
   state = var.aws_ec2_image_block_public_access ? "block-new-sharing" : "unblocked"
 }
 # Account-level S3 public access block (global)
