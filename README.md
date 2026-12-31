@@ -18,6 +18,19 @@ manage_ec2_image_block_public_access = false
 require_imdsv2                       = false
 ```
 
+If a setting you turn off is already in your Terraform state, also add a `removed` block (Terraform 1.7 or later) next to the module call, so Terraform forgets the resource instead of trying to destroy it. Add one for each resource you stop managing, using your own module name:
+
+```hcl
+removed {
+  from = module.security-baseline.aws_ec2_image_block_public_access.this
+  lifecycle {
+    destroy = false
+  }
+}
+```
+
+The other two resources are `aws_ebs_snapshot_block_public_access.this` and `aws_ec2_instance_metadata_defaults.this`. `from` can't include an instance key such as `[0]`.
+
 ## Changes in v4.1
 
 New controls, enabled by default in each region the module is deployed to. Each can be disabled:
@@ -72,7 +85,7 @@ Run it once per account; it's independent of the Terraform module. If the module
 
 ```hcl
 module "security-baseline" {
-  source                                 = "github.com/fortunecookiezen/aws-tf-account-security?ref=v4.1.0"
+  source                                 = "github.com/fortunecookiezen/aws-tf-account-security?ref=v4.2.0"
   account_alias                          = "my-account-alias"
   create_access_analyzer                 = true
   create_s3_public_access_block          = true
@@ -91,7 +104,7 @@ module "security-baseline" {
 
 # second region: regional controls only
 module "security-baseline-us-west-2" {
-  source                  = "github.com/fortunecookiezen/aws-tf-account-security?ref=v4.1.0"
+  source                  = "github.com/fortunecookiezen/aws-tf-account-security?ref=v4.2.0"
   providers               = { aws = aws.us-west-2 }
   account_alias           = "my-account-alias"
   manage_global_resources = false
