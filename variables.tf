@@ -101,6 +101,16 @@ variable "guardduty_detector_id" {
   default     = null
   description = "id of the existing guardduty detector in this region. when set, findings are exported to the module's s3 bucket. the plan fails if the detector does not exist"
 }
+variable "create_guardduty_export" {
+  type        = bool
+  default     = true
+  description = "create the guardduty findings bucket, security kms key and findings export. set to false when the organization's guardduty administrator account already exports this account's findings"
+}
+variable "guardduty_bucket_force_destroy" {
+  type        = bool
+  default     = false
+  description = "let terraform delete the findings bucket while it still contains findings. apply this before setting create_guardduty_export to false"
+}
 variable "guardduty_findings_retention_days" {
   type        = number
   default     = null

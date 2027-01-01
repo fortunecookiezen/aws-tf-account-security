@@ -1,5 +1,6 @@
 # in a key policy, "*" refers to the key the policy is attached to
 data "aws_iam_policy_document" "key_policy" {
+  count     = var.create_guardduty_export ? 1 : 0
   policy_id = "SecurityKeyPolicy"
   statement {
     sid = "AllowGuardDutyEncryption"
@@ -35,6 +36,7 @@ data "aws_iam_policy_document" "key_policy" {
   }
 }
 data "aws_iam_policy_document" "bucket_policy" {
+  count     = var.create_guardduty_export ? 1 : 0
   policy_id = "GuardDutyFindingsBucketPolicy"
   statement {
     sid = "AllowGuardDutyGetBucketLocation"
@@ -42,7 +44,7 @@ data "aws_iam_policy_document" "bucket_policy" {
       "s3:GetBucketLocation"
     ]
     resources = [
-      aws_s3_bucket.guardduty.arn
+      aws_s3_bucket.guardduty[0].arn
     ]
     principals {
       type        = "Service"
@@ -65,7 +67,7 @@ data "aws_iam_policy_document" "bucket_policy" {
       "s3:PutObject"
     ]
     resources = [
-      "${aws_s3_bucket.guardduty.arn}/*"
+      "${aws_s3_bucket.guardduty[0].arn}/*"
     ]
     principals {
       type        = "Service"
@@ -89,7 +91,7 @@ data "aws_iam_policy_document" "bucket_policy" {
       "s3:PutObject"
     ]
     resources = [
-      "${aws_s3_bucket.guardduty.arn}/*"
+      "${aws_s3_bucket.guardduty[0].arn}/*"
     ]
     principals {
       type        = "Service"
@@ -108,7 +110,7 @@ data "aws_iam_policy_document" "bucket_policy" {
       "s3:PutObject"
     ]
     resources = [
-      "${aws_s3_bucket.guardduty.arn}/*"
+      "${aws_s3_bucket.guardduty[0].arn}/*"
     ]
     principals {
       type        = "Service"
@@ -117,7 +119,7 @@ data "aws_iam_policy_document" "bucket_policy" {
     condition {
       test     = "StringNotEquals"
       variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
-      values   = [aws_kms_key.security.arn]
+      values   = [aws_kms_key.security[0].arn]
     }
   }
   statement {
@@ -127,8 +129,8 @@ data "aws_iam_policy_document" "bucket_policy" {
       "s3:*"
     ]
     resources = [
-      aws_s3_bucket.guardduty.arn,
-      "${aws_s3_bucket.guardduty.arn}/*"
+      aws_s3_bucket.guardduty[0].arn,
+      "${aws_s3_bucket.guardduty[0].arn}/*"
     ]
     principals {
       type        = "*"

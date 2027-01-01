@@ -6,6 +6,13 @@ Most controls are regional. To cover multiple regions, instantiate the module on
 
 CloudTrail, AWS Config, and Security Hub are intentionally out of scope; they are usually managed centrally by AWS Organizations.
 
+## Changes in v4.3
+
+- `create_guardduty_export` (default `true`): set to `false` to stop creating the GuardDuty findings bucket, KMS key, alias and export. Use it when the organization's GuardDuty administrator account already exports this account's findings. The key costs up to $3 a month once it has rotated twice.
+- `guardduty_bucket_force_destroy` (default `false`): lets Terraform delete a findings bucket that isn't empty.
+
+To remove an existing export, apply twice: first with `guardduty_bucket_force_destroy = true`, then with `create_guardduty_export = false`. The second apply deletes the stored findings and schedules the key for deletion in 30 days.
+
 ## Changes in v4.2
 
 - `manage_ec2_image_block_public_access` (default `true`): set to `false` to leave the AMI block public access setting unmanaged.
@@ -136,6 +143,7 @@ No modules.
 | <a name="input_aws_ec2_image_block_public_access"></a> [aws\_ec2\_image\_block\_public\_access](#input\_aws\_ec2\_image\_block\_public\_access) | block public access to ec2 images, defaults to true | `bool` | `true` | no |
 | <a name="input_create_access_analyzer"></a> [create\_access\_analyzer](#input\_create\_access\_analyzer) | create iam access analyzer, defaults to true | `bool` | `true` | no |
 | <a name="input_create_account_alias"></a> [create\_account\_alias](#input\_create\_account\_alias) | set the iam account alias to account\_alias. ignored when manage\_global\_resources is false | `bool` | `false` | no |
+| <a name="input_create_guardduty_export"></a> [create\_guardduty\_export](#input\_create\_guardduty\_export) | create the guardduty findings bucket, security kms key and findings export. set to false when the organization's guardduty administrator account already exports this account's findings | `bool` | `true` | no |
 | <a name="input_create_s3_public_access_block"></a> [create\_s3\_public\_access\_block](#input\_create\_s3\_public\_access\_block) | create account-level s3 public access block, defaults to true, no longer really required since aws updated their default behavior. ignored when manage\_global\_resources is false | `bool` | `true` | no |
 | <a name="input_create_unused_access_analyzer"></a> [create\_unused\_access\_analyzer](#input\_create\_unused\_access\_analyzer) | create an iam access analyzer for unused access. this is a paid feature billed per iam role and user analyzed. ignored when manage\_global\_resources is false | `bool` | `false` | no |
 | <a name="input_ebs_default_kms_key_arn"></a> [ebs\_default\_kms\_key\_arn](#input\_ebs\_default\_kms\_key\_arn) | arn of a customer managed kms key to use for ebs encryption by default. defaults to null, which uses the aws managed aws/ebs key | `string` | `null` | no |
@@ -143,6 +151,7 @@ No modules.
 | <a name="input_ebs_snapshot_block_public_access_state"></a> [ebs\_snapshot\_block\_public\_access\_state](#input\_ebs\_snapshot\_block\_public\_access\_state) | ebs snapshot block public access state, block-all-sharing or block-new-sharing | `string` | `"block-all-sharing"` | no |
 | <a name="input_emr_block_public_access"></a> [emr\_block\_public\_access](#input\_emr\_block\_public\_access) | block emr clusters from launching with security groups that allow public inbound access, with no port exceptions | `bool` | `true` | no |
 | <a name="input_enable_ebs_encryption_by_default"></a> [enable\_ebs\_encryption\_by\_default](#input\_enable\_ebs\_encryption\_by\_default) | enable ebs encryption by default in this region. setting this to false after it was true disables ebs encryption by default | `bool` | `true` | no |
+| <a name="input_guardduty_bucket_force_destroy"></a> [guardduty\_bucket\_force\_destroy](#input\_guardduty\_bucket\_force\_destroy) | let terraform delete the findings bucket while it still contains findings. apply this before setting create\_guardduty\_export to false | `bool` | `false` | no |
 | <a name="input_guardduty_detector_id"></a> [guardduty\_detector\_id](#input\_guardduty\_detector\_id) | id of the existing guardduty detector in this region. when set, findings are exported to the module's s3 bucket. the plan fails if the detector does not exist | `string` | `null` | no |
 | <a name="input_guardduty_findings_retention_days"></a> [guardduty\_findings\_retention\_days](#input\_guardduty\_findings\_retention\_days) | days to retain guardduty findings (current and noncurrent versions) in the findings bucket. defaults to null, which retains findings indefinitely | `number` | `null` | no |
 | <a name="input_imds_hop_limit"></a> [imds\_hop\_limit](#input\_imds\_hop\_limit) | imds put response hop limit default. 2 allows containers on ec2 to reach imdsv2 | `number` | `2` | no |
@@ -204,9 +213,9 @@ No modules.
 | ---- | ----------- |
 | <a name="output_access_analyzer_arn"></a> [access\_analyzer\_arn](#output\_access\_analyzer\_arn) | arn of the access analyzer, null when not created |
 | <a name="output_ebs_encryption_by_default"></a> [ebs\_encryption\_by\_default](#output\_ebs\_encryption\_by\_default) | whether this module enables ebs encryption by default in this region |
-| <a name="output_guardduty_findings_bucket_arn"></a> [guardduty\_findings\_bucket\_arn](#output\_guardduty\_findings\_bucket\_arn) | arn of the guardduty findings bucket |
-| <a name="output_guardduty_findings_bucket_name"></a> [guardduty\_findings\_bucket\_name](#output\_guardduty\_findings\_bucket\_name) | name of the guardduty findings bucket |
-| <a name="output_kms_key_alias"></a> [kms\_key\_alias](#output\_kms\_key\_alias) | alias of the security kms key |
-| <a name="output_kms_key_arn"></a> [kms\_key\_arn](#output\_kms\_key\_arn) | arn of the security kms key |
+| <a name="output_guardduty_findings_bucket_arn"></a> [guardduty\_findings\_bucket\_arn](#output\_guardduty\_findings\_bucket\_arn) | arn of the guardduty findings bucket, null when create\_guardduty\_export is false |
+| <a name="output_guardduty_findings_bucket_name"></a> [guardduty\_findings\_bucket\_name](#output\_guardduty\_findings\_bucket\_name) | name of the guardduty findings bucket, null when create\_guardduty\_export is false |
+| <a name="output_kms_key_alias"></a> [kms\_key\_alias](#output\_kms\_key\_alias) | alias of the security kms key, null when create\_guardduty\_export is false |
+| <a name="output_kms_key_arn"></a> [kms\_key\_arn](#output\_kms\_key\_arn) | arn of the security kms key, null when create\_guardduty\_export is false |
 | <a name="output_unused_access_analyzer_arn"></a> [unused\_access\_analyzer\_arn](#output\_unused\_access\_analyzer\_arn) | arn of the unused access analyzer, null when not created |
 <!-- END_TF_DOCS -->
