@@ -79,49 +79,85 @@ resource "aws_vpc_block_public_access_exclusion" "this" {
   internet_gateway_exclusion_mode = each.value # "allow-bidirectional" or "allow-egress"
   tags                            = merge({}, var.tags)
 }
+# the export resources became optional in v4.3
+moved {
+  from = aws_s3_bucket.guardduty
+  to   = aws_s3_bucket.guardduty[0]
+}
+moved {
+  from = aws_s3_bucket_public_access_block.guardduty
+  to   = aws_s3_bucket_public_access_block.guardduty[0]
+}
+moved {
+  from = aws_s3_bucket_policy.guardduty
+  to   = aws_s3_bucket_policy.guardduty[0]
+}
+moved {
+  from = aws_s3_bucket_server_side_encryption_configuration.guardduty
+  to   = aws_s3_bucket_server_side_encryption_configuration.guardduty[0]
+}
+moved {
+  from = aws_s3_bucket_versioning.guardduty
+  to   = aws_s3_bucket_versioning.guardduty[0]
+}
+moved {
+  from = aws_kms_alias.security_key
+  to   = aws_kms_alias.security_key[0]
+}
+moved {
+  from = aws_kms_key.security
+  to   = aws_kms_key.security[0]
+}
 # GuardDuty findings bucket, we don't log access to this.
 #trivy:ignore:AVD-AWS-0089
 resource "aws_s3_bucket" "guardduty" {
+  count  = var.create_guardduty_export ? 1 : 0
   bucket = "guardduty-findings-${local.account_id}-${local.region}"
+  # takes effect only after an apply, so set it before turning the export off
+  force_destroy = var.guardduty_bucket_force_destroy
   tags = merge({
     Name = "GuardDuty Findings Bucket"
   }, var.tags)
 }
 
 resource "aws_s3_bucket_public_access_block" "guardduty" {
-  bucket                  = aws_s3_bucket.guardduty.id
+  count                   = var.create_guardduty_export ? 1 : 0
+  bucket                  = aws_s3_bucket.guardduty[0].id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
 resource "aws_s3_bucket_policy" "guardduty" {
+  count = var.create_guardduty_export ? 1 : 0
   depends_on = [
     aws_s3_bucket_public_access_block.guardduty
   ]
-  bucket = aws_s3_bucket.guardduty.id
-  policy = data.aws_iam_policy_document.bucket_policy.json
+  bucket = aws_s3_bucket.guardduty[0].id
+  policy = data.aws_iam_policy_document.bucket_policy[0].json
 }
 resource "aws_s3_bucket_server_side_encryption_configuration" "guardduty" {
-  bucket = aws_s3_bucket.guardduty.bucket
+  count  = var.create_guardduty_export ? 1 : 0
+  bucket = aws_s3_bucket.guardduty[0].bucket
 
   rule {
     apply_server_side_encryption_by_default {
-      kms_master_key_id = aws_kms_key.security.arn
+      kms_master_key_id = aws_kms_key.security[0].arn
       sse_algorithm     = "aws:kms"
     }
     bucket_key_enabled = true
   }
 }
 resource "aws_s3_bucket_versioning" "guardduty" {
-  bucket = aws_s3_bucket.guardduty.id
+  count  = var.create_guardduty_export ? 1 : 0
+  bucket = aws_s3_bucket.guardduty[0].id
   versioning_configuration {
     status = "Enabled"
   }
 }
 resource "aws_s3_bucket_lifecycle_configuration" "guardduty" {
-  count  = var.guardduty_findings_retention_days != null ? 1 : 0
-  bucket = aws_s3_bucket.guardduty.id
+  count  = var.create_guardduty_export && var.guardduty_findings_retention_days != null ? 1 : 0
+  bucket = aws_s3_bucket.guardduty[0].id
   rule {
     id     = "expire-findings"
     status = "Enabled"
@@ -139,23 +175,25 @@ resource "aws_s3_bucket_lifecycle_configuration" "guardduty" {
   depends_on = [aws_s3_bucket_versioning.guardduty]
 }
 resource "aws_kms_alias" "security_key" {
+  count         = var.create_guardduty_export ? 1 : 0
   name          = var.kms_alias_name
-  target_key_id = aws_kms_key.security.key_id
+  target_key_id = aws_kms_key.security[0].key_id
 }
 resource "aws_kms_key" "security" {
+  count                   = var.create_guardduty_export ? 1 : 0
   description             = "Security ${local.region} Encryption Key"
   deletion_window_in_days = 30
   enable_key_rotation     = true
   tags = merge({
     Name = "Security Key"
   }, var.tags)
-  policy = data.aws_iam_policy_document.key_policy.json
+  policy = data.aws_iam_policy_document.key_policy[0].json
 }
 resource "aws_guardduty_publishing_destination" "account" {
-  count           = var.guardduty_detector_id != null ? 1 : 0
+  count           = var.create_guardduty_export && var.guardduty_detector_id != null ? 1 : 0
   detector_id     = var.guardduty_detector_id
-  destination_arn = aws_s3_bucket.guardduty.arn
-  kms_key_arn     = aws_kms_key.security.arn
+  destination_arn = aws_s3_bucket.guardduty[0].arn
+  kms_key_arn     = aws_kms_key.security[0].arn
   # guardduty validates bucket and key access when the destination is created
   depends_on = [
     aws_s3_bucket_policy.guardduty,

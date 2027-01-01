@@ -1,3 +1,5 @@
+settings:
+  lockfile: false # document the declared provider version, not the locally installed one
 formatter: markdown table
 output:
   file: README.md
